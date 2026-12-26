@@ -1,5 +1,6 @@
 const express = require('express');
 const authRouter = require('./routes/auth');
+const lostItemsRouter = require('./routes/lostItems');
 
 const app = express();
 
@@ -13,5 +14,8 @@ app.get('/health', (req, res) => {
 
 // Authentication routes under /api/auth.
 app.use('/api/auth', authRouter);
+
+// Lost item routes under /api/lost-items.
+app.use('/api/lost-items', lostItemsRouter);
 
 module.exports = app;
