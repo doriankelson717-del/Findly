@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const authRouter = require('./routes/auth');
 const lostItemsRouter = require('./routes/lostItems');
 
@@ -6,6 +7,9 @@ const app = express();
 
 // Allow the app to read JSON request bodies.
 app.use(express.json());
+
+// Serve uploaded item images.
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Simple health check: confirms the server is running.
 app.get('/health', (req, res) => {

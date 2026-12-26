@@ -2,6 +2,11 @@
 const express = require("express");
 const db = require("../db");
 const authenticate = require("../middleware/auth");
+const {
+  uploadImage,
+  removeUpload,
+  removeStoredImage,
+} = require("../middleware/upload");
 
 const router = express.Router();
 
@@ -78,10 +83,11 @@ function parseLostItemPayload(body) {
 }
 
 // POST /api/lost-items (protected: valid JWT required)
-router.post("/", authenticate, async (req, res) => {
+router.post("/", authenticate, uploadImage, async (req, res) => {
   const parsed = parseLostItemPayload(req.body);
 
   if (parsed.error) {
+    await removeUpload(req);
     return res.status(400).json({ error: parsed.error });
   }
 
@@ -91,6 +97,7 @@ router.post("/", authenticate, async (req, res) => {
       .first();
 
     if (!category) {
+      await removeUpload(req);
       return res.status(400).json({ error: "Invalid category_id" });
     }
 
@@ -103,7 +110,7 @@ router.post("/", authenticate, async (req, res) => {
         description: parsed.description,
         location: parsed.location,
         event_date: parsed.eventDate,
-        image_url: parsed.imageUrl,
+        image_url: req.file ? `/uploads/${req.file.filename}` : parsed.imageUrl,
       })
       .returning([
         "item_id",
@@ -122,22 +129,25 @@ router.post("/", authenticate, async (req, res) => {
 
     return res.status(201).json({ item });
   } catch (err) {
+    await removeUpload(req);
     console.error(err);
     return res.status(500).json({ error: "Server error" });
   }
 });
 
 // PUT /api/lost-items/:id (protected: only the owner can update an active lost item)
-router.put("/:id", authenticate, async (req, res) => {
+router.put("/:id", authenticate, uploadImage, async (req, res) => {
   const itemId = Number(req.params.id);
 
   if (!Number.isInteger(itemId) || itemId <= 0) {
+    await removeUpload(req);
     return res.status(400).json({ error: "Invalid item_id" });
   }
 
   const parsed = parseLostItemPayload(req.body);
 
   if (parsed.error) {
+    await removeUpload(req);
     return res.status(400).json({ error: parsed.error });
   }
 
@@ -145,16 +155,19 @@ router.put("/:id", authenticate, async (req, res) => {
     const existingItem = await db("items").where({ item_id: itemId }).first();
 
     if (!existingItem) {
+      await removeUpload(req);
       return res.status(404).json({ error: "Lost item not found" });
     }
 
     if (existingItem.user_id !== req.user.user_id) {
+      await removeUpload(req);
       return res
         .status(403)
         .json({ error: "You can only update your own lost item" });
     }
 
     if (existingItem.item_type !== "lost" || existingItem.status !== "active") {
+      await removeUpload(req);
       return res
         .status(409)
         .json({ error: "Only active lost items can be updated" });
@@ -165,8 +178,13 @@ router.put("/:id", authenticate, async (req, res) => {
       .first();
 
     if (!category) {
+      await removeUpload(req);
       return res.status(400).json({ error: "Invalid category_id" });
     }
+
+    const finalImageUrl = req.file
+      ? `/uploads/${req.file.filename}`
+      : parsed.imageUrl || existingItem.image_url;
 
     const [item] = await db("items")
       .where({
@@ -181,7 +199,7 @@ router.put("/:id", authenticate, async (req, res) => {
         description: parsed.description,
         location: parsed.location,
         event_date: parsed.eventDate,
-        image_url: parsed.imageUrl,
+        image_url: finalImageUrl,
         updated_at: db.fn.now(),
       })
       .returning([
@@ -200,13 +218,19 @@ router.put("/:id", authenticate, async (req, res) => {
       ]);
 
     if (!item) {
+      await removeUpload(req);
       return res
         .status(409)
         .json({ error: "Only active lost items can be updated" });
     }
 
+    if (req.file && existingItem.image_url !== finalImageUrl) {
+      await removeStoredImage(existingItem.image_url);
+    }
+
     return res.json({ item });
   } catch (err) {
+    await removeUpload(req);
     console.error(err);
     return res.status(500).json({ error: "Server error" });
   }
