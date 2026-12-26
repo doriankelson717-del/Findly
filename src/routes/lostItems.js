@@ -212,6 +212,61 @@ router.put("/:id", authenticate, async (req, res) => {
   }
 });
 
+// DELETE /api/lost-items/:id (protected: only the owner can delete an active lost item)
+router.delete("/:id", authenticate, async (req, res) => {
+  const itemId = Number(req.params.id);
+
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return res.status(400).json({ error: "Invalid item_id" });
+  }
+
+  try {
+    const existingItem = await db("items").where({ item_id: itemId }).first();
+
+    if (!existingItem) {
+      return res.status(404).json({ error: "Lost item not found" });
+    }
+
+    if (existingItem.user_id !== req.user.user_id) {
+      return res
+        .status(403)
+        .json({ error: "You can only delete your own lost item" });
+    }
+
+    if (existingItem.item_type !== "lost" || existingItem.status !== "active") {
+      return res
+        .status(409)
+        .json({ error: "Only active lost items can be deleted" });
+    }
+
+    const deletedCount = await db("items")
+      .where({
+        item_id: itemId,
+        user_id: req.user.user_id,
+        item_type: "lost",
+        status: "active",
+      })
+      .del();
+
+    if (!deletedCount) {
+      return res
+        .status(409)
+        .json({ error: "Only active lost items can be deleted" });
+    }
+
+    return res.json({ message: "Lost item deleted successfully" });
+  } catch (err) {
+    // Postgres error 23503 = foreign_key_violation (related claims exist).
+    if (err.code === "23503") {
+      return res.status(409).json({
+        error: "This item has related claims and cannot be deleted",
+      });
+    }
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
 // GET /api/lost-items (public)
 router.get("/", async (req, res) => {
   try {
