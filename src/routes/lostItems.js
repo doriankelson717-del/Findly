@@ -30,24 +30,22 @@ function lostItemsQuery() {
     );
 }
 
-// POST /api/lost-items (protected: valid JWT required)
-router.post("/", authenticate, async (req, res) => {
+// Shared validation/normalization for POST (create) and PUT (full update).
+function parseLostItemPayload(body) {
   const { category_id, title, description, location, event_date, image_url } =
-    req.body || {};
+    body || {};
 
   if (!category_id || !title || !description || !location || !event_date) {
-    return res.status(400).json({
+    return {
       error:
         "category_id, title, description, location and event_date are required",
-    });
+    };
   }
 
   const categoryId = Number(category_id);
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res
-      .status(400)
-      .json({ error: "category_id must be a positive integer" });
+    return { error: "category_id must be a positive integer" };
   }
 
   const trimmedTitle = String(title).trim();
@@ -56,28 +54,40 @@ router.post("/", authenticate, async (req, res) => {
   const trimmedEventDate = String(event_date).trim();
 
   if (!trimmedTitle || !trimmedDescription || !trimmedLocation) {
-    return res.status(400).json({
-      error: "title, description and location must not be empty",
-    });
+    return { error: "title, description and location must not be empty" };
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedEventDate)) {
-    return res
-      .status(400)
-      .json({ error: "event_date must be in YYYY-MM-DD format" });
+    return { error: "event_date must be in YYYY-MM-DD format" };
   }
 
   const today = new Date().toISOString().slice(0, 10);
 
   if (trimmedEventDate > today) {
-    return res
-      .status(400)
-      .json({ error: "event_date cannot be in the future" });
+    return { error: "event_date cannot be in the future" };
+  }
+
+  return {
+    categoryId,
+    title: trimmedTitle,
+    description: trimmedDescription,
+    location: trimmedLocation,
+    eventDate: trimmedEventDate,
+    imageUrl: image_url ? String(image_url).trim() || null : null,
+  };
+}
+
+// POST /api/lost-items (protected: valid JWT required)
+router.post("/", authenticate, async (req, res) => {
+  const parsed = parseLostItemPayload(req.body);
+
+  if (parsed.error) {
+    return res.status(400).json({ error: parsed.error });
   }
 
   try {
     const category = await db("categories")
-      .where({ category_id: categoryId })
+      .where({ category_id: parsed.categoryId })
       .first();
 
     if (!category) {
@@ -87,13 +97,13 @@ router.post("/", authenticate, async (req, res) => {
     const [item] = await db("items")
       .insert({
         user_id: req.user.user_id,
-        category_id: categoryId,
+        category_id: parsed.categoryId,
         item_type: "lost",
-        title: trimmedTitle,
-        description: trimmedDescription,
-        location: trimmedLocation,
-        event_date: trimmedEventDate,
-        image_url: image_url ? String(image_url).trim() || null : null,
+        title: parsed.title,
+        description: parsed.description,
+        location: parsed.location,
+        event_date: parsed.eventDate,
+        image_url: parsed.imageUrl,
       })
       .returning([
         "item_id",
@@ -111,6 +121,91 @@ router.post("/", authenticate, async (req, res) => {
       ]);
 
     return res.status(201).json({ item });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// PUT /api/lost-items/:id (protected: only the owner can update an active lost item)
+router.put("/:id", authenticate, async (req, res) => {
+  const itemId = Number(req.params.id);
+
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return res.status(400).json({ error: "Invalid item_id" });
+  }
+
+  const parsed = parseLostItemPayload(req.body);
+
+  if (parsed.error) {
+    return res.status(400).json({ error: parsed.error });
+  }
+
+  try {
+    const existingItem = await db("items").where({ item_id: itemId }).first();
+
+    if (!existingItem) {
+      return res.status(404).json({ error: "Lost item not found" });
+    }
+
+    if (existingItem.user_id !== req.user.user_id) {
+      return res
+        .status(403)
+        .json({ error: "You can only update your own lost item" });
+    }
+
+    if (existingItem.item_type !== "lost" || existingItem.status !== "active") {
+      return res
+        .status(409)
+        .json({ error: "Only active lost items can be updated" });
+    }
+
+    const category = await db("categories")
+      .where({ category_id: parsed.categoryId })
+      .first();
+
+    if (!category) {
+      return res.status(400).json({ error: "Invalid category_id" });
+    }
+
+    const [item] = await db("items")
+      .where({
+        item_id: itemId,
+        user_id: req.user.user_id,
+        item_type: "lost",
+        status: "active",
+      })
+      .update({
+        category_id: parsed.categoryId,
+        title: parsed.title,
+        description: parsed.description,
+        location: parsed.location,
+        event_date: parsed.eventDate,
+        image_url: parsed.imageUrl,
+        updated_at: db.fn.now(),
+      })
+      .returning([
+        "item_id",
+        "user_id",
+        "category_id",
+        "item_type",
+        "title",
+        "description",
+        "location",
+        "event_date",
+        "image_url",
+        "status",
+        "created_at",
+        "updated_at",
+      ]);
+
+    if (!item) {
+      return res
+        .status(409)
+        .json({ error: "Only active lost items can be updated" });
+    }
+
+    return res.json({ item });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
