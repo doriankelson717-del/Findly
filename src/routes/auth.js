@@ -3,6 +3,7 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../db");
+const authenticate = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -105,6 +106,25 @@ router.post("/login", async (req, res) => {
         role: user.role,
       },
     });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/auth/me (protected: valid JWT required)
+router.get("/me", authenticate, async (req, res) => {
+  try {
+    const user = await db("users")
+      .where({ user_id: req.user.user_id })
+      .select("user_id", "name", "email", "role", "created_at", "updated_at")
+      .first();
+
+    if (!user) {
+      return res.status(401).json({ error: "User not found" });
+    }
+
+    return res.json({ user });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
