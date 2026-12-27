@@ -9,6 +9,31 @@ const {
 
 const router = express.Router();
 
+// Shared query for reading found items with readable category/finder names.
+function foundItemsQuery() {
+  return db("items")
+    .join("categories", "items.category_id", "categories.category_id")
+    .join("users", "items.user_id", "users.user_id")
+    .where("items.item_type", "found")
+    .andWhere("items.status", "active")
+    .select(
+      "items.item_id",
+      "items.user_id",
+      "items.category_id",
+      "items.item_type",
+      "items.title",
+      "items.description",
+      "items.location",
+      "items.event_date",
+      "items.image_url",
+      "items.status",
+      "items.created_at",
+      "items.updated_at",
+      "categories.name as category_name",
+      "users.name as finder_name"
+    );
+}
+
 // Shared validation/normalization for found-item payloads.
 function parseFoundItemPayload(body) {
   const { category_id, title, description, location, event_date, image_url } =
@@ -104,6 +129,74 @@ router.post("/", authenticate, uploadImage, async (req, res) => {
     return res.status(201).json({ item });
   } catch (err) {
     await removeUpload(req);
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/found-items (public; optional ?category_id= and ?q= search)
+router.get("/", async (req, res) => {
+  try {
+    const query = foundItemsQuery();
+
+    if (req.query.category_id !== undefined) {
+      const categoryId = Number(req.query.category_id);
+
+      if (!Number.isInteger(categoryId) || categoryId <= 0) {
+        return res.status(400).json({ error: "Invalid category_id" });
+      }
+
+      query.andWhere("items.category_id", categoryId);
+    }
+
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    if (search) {
+      const escaped = search
+        .replace(/\\/g, "\\\\")
+        .replace(/%/g, "\\%")
+        .replace(/_/g, "\\_")
+        .toLowerCase();
+      const pattern = `%${escaped}%`;
+
+      query.andWhere(function () {
+        this.whereRaw("LOWER(items.title) LIKE ?", [pattern])
+          .orWhereRaw("LOWER(items.description) LIKE ?", [pattern])
+          .orWhereRaw("LOWER(items.location) LIKE ?", [pattern]);
+      });
+    }
+
+    const items = await query.orderBy([
+      { column: "items.created_at", order: "desc" },
+      { column: "items.item_id", order: "desc" },
+    ]);
+
+    return res.json({ items });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/found-items/:id (public)
+router.get("/:id", async (req, res) => {
+  const itemId = Number(req.params.id);
+
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return res.status(400).json({ error: "Invalid item_id" });
+  }
+
+  try {
+    const item = await foundItemsQuery()
+      .where("items.item_id", itemId)
+      .first();
+
+    if (!item) {
+      return res.status(404).json({ error: "Found item not found" });
+    }
+
+    return res.json({ item });
+  } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
   }
