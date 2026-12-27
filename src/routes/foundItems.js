@@ -5,6 +5,7 @@ const authenticate = require("../middleware/auth");
 const {
   uploadImage,
   removeUpload,
+  removeStoredImage,
 } = require("../middleware/upload");
 
 const router = express.Router();
@@ -127,6 +128,107 @@ router.post("/", authenticate, uploadImage, async (req, res) => {
       ]);
 
     return res.status(201).json({ item });
+  } catch (err) {
+    await removeUpload(req);
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// PUT /api/found-items/:id (protected: only the finder can update an active found item)
+router.put("/:id", authenticate, uploadImage, async (req, res) => {
+  const itemId = Number(req.params.id);
+
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    await removeUpload(req);
+    return res.status(400).json({ error: "Invalid item_id" });
+  }
+
+  const parsed = parseFoundItemPayload(req.body);
+
+  if (parsed.error) {
+    await removeUpload(req);
+    return res.status(400).json({ error: parsed.error });
+  }
+
+  try {
+    const existingItem = await db("items").where({ item_id: itemId }).first();
+
+    if (!existingItem) {
+      await removeUpload(req);
+      return res.status(404).json({ error: "Found item not found" });
+    }
+
+    if (existingItem.user_id !== req.user.user_id) {
+      await removeUpload(req);
+      return res
+        .status(403)
+        .json({ error: "You can only update your own found item" });
+    }
+
+    if (existingItem.item_type !== "found" || existingItem.status !== "active") {
+      await removeUpload(req);
+      return res
+        .status(409)
+        .json({ error: "Only active found items can be updated" });
+    }
+
+    const category = await db("categories")
+      .where({ category_id: parsed.categoryId })
+      .first();
+
+    if (!category) {
+      await removeUpload(req);
+      return res.status(400).json({ error: "Invalid category_id" });
+    }
+
+    const finalImageUrl = req.file
+      ? `/uploads/${req.file.filename}`
+      : parsed.imageUrl || existingItem.image_url;
+
+    const [item] = await db("items")
+      .where({
+        item_id: itemId,
+        user_id: req.user.user_id,
+        item_type: "found",
+        status: "active",
+      })
+      .update({
+        category_id: parsed.categoryId,
+        title: parsed.title,
+        description: parsed.description,
+        location: parsed.location,
+        event_date: parsed.eventDate,
+        image_url: finalImageUrl,
+        updated_at: db.fn.now(),
+      })
+      .returning([
+        "item_id",
+        "user_id",
+        "category_id",
+        "item_type",
+        "title",
+        "description",
+        "location",
+        "event_date",
+        "image_url",
+        "status",
+        "created_at",
+        "updated_at",
+      ]);
+
+    if (!item) {
+      await removeUpload(req);
+      return res
+        .status(409)
+        .json({ error: "Only active found items can be updated" });
+    }
+
+    if (req.file && existingItem.image_url !== finalImageUrl) {
+      await removeStoredImage(existingItem.image_url);
+    }
+
+    return res.json({ item });
   } catch (err) {
     await removeUpload(req);
     console.error(err);
