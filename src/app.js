@@ -3,6 +3,7 @@ const path = require('path');
 const authRouter = require('./routes/auth');
 const lostItemsRouter = require('./routes/lostItems');
 const foundItemsRouter = require('./routes/foundItems');
+const claimsRouter = require('./routes/claims');
 
 const app = express();
 
@@ -25,5 +26,8 @@ app.use('/api/lost-items', lostItemsRouter);
 
 // Found item routes under /api/found-items.
 app.use('/api/found-items', foundItemsRouter);
+
+// Claim routes under /api/claims.
+app.use('/api/claims', claimsRouter);
 
 module.exports = app;
