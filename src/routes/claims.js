@@ -5,6 +5,36 @@ const authenticate = require("../middleware/auth");
 
 const router = express.Router();
 
+// Shared query for reading claims with related item, claimant and item-owner details.
+function claimsQuery() {
+  return db("claims")
+    .join("items", "claims.item_id", "items.item_id")
+    .join("users as claimant", "claims.claimant_id", "claimant.user_id")
+    .join("users as item_owner", "items.user_id", "item_owner.user_id")
+    .select(
+      "claims.claim_id",
+      "claims.item_id",
+      "claims.claimant_id",
+      "claims.status",
+      "claims.message",
+      "claims.reviewed_at",
+      "claims.created_at",
+      "claims.updated_at",
+      "items.title as item_title",
+      "items.item_type",
+      "items.status as item_status",
+      "items.description as item_description",
+      "items.location as item_location",
+      "items.event_date as item_event_date",
+      "items.image_url as item_image_url",
+      "items.category_id",
+      "items.user_id as item_owner_id",
+      "claimant.name as claimant_name",
+      "claimant.email as claimant_email",
+      "item_owner.name as item_owner_name"
+    );
+}
+
 // POST /api/claims (protected: valid JWT required)
 router.post("/", authenticate, async (req, res) => {
   const { item_id, message } = req.body || {};
@@ -66,6 +96,73 @@ router.post("/", authenticate, async (req, res) => {
       ]);
 
     return res.status(201).json({ claim });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/claims/mine (protected: claims I submitted)
+router.get("/mine", authenticate, async (req, res) => {
+  try {
+    const claims = await claimsQuery()
+      .where("claims.claimant_id", req.user.user_id)
+      .orderBy([
+        { column: "claims.created_at", order: "desc" },
+        { column: "claims.claim_id", order: "desc" },
+      ]);
+
+    return res.json({ claims });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/claims/received (protected: claims on items I own)
+router.get("/received", authenticate, async (req, res) => {
+  try {
+    const claims = await claimsQuery()
+      .where("items.user_id", req.user.user_id)
+      .orderBy([
+        { column: "claims.created_at", order: "desc" },
+        { column: "claims.claim_id", order: "desc" },
+      ]);
+
+    return res.json({ claims });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/claims/:id (protected: claimant or item owner only)
+router.get("/:id", authenticate, async (req, res) => {
+  const claimId = Number(req.params.id);
+
+  if (!Number.isInteger(claimId) || claimId <= 0) {
+    return res.status(400).json({ error: "Invalid claim_id" });
+  }
+
+  try {
+    const claim = await claimsQuery()
+      .where("claims.claim_id", claimId)
+      .first();
+
+    if (!claim) {
+      return res.status(404).json({ error: "Claim not found" });
+    }
+
+    if (
+      claim.claimant_id !== req.user.user_id &&
+      claim.item_owner_id !== req.user.user_id
+    ) {
+      return res.status(403).json({
+        error: "You can only view your own claims or claims on your items",
+      });
+    }
+
+    return res.json({ claim });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
