@@ -136,4 +136,96 @@ router.get("/", authenticate, requireAdmin, async (req, res) => {
   }
 });
 
+// PATCH /api/reports/:id/status (admin only; resolve removes the item, dismiss leaves it unchanged)
+router.patch("/:id/status", authenticate, requireAdmin, async (req, res) => {
+  const reportId = Number(req.params.id);
+
+  if (!Number.isInteger(reportId) || reportId <= 0) {
+    return res.status(400).json({ error: "Invalid report_id" });
+  }
+
+  const { status } = req.body || {};
+
+  if (status !== "resolved" && status !== "dismissed") {
+    return res
+      .status(400)
+      .json({ error: "Status must be resolved or dismissed" });
+  }
+
+  const httpError = (statusCode, message) => {
+    const err = new Error(message);
+    err.statusCode = statusCode;
+    return err;
+  };
+
+  try {
+    await db.transaction(async (trx) => {
+      const reportRow = await trx("reports")
+        .where({ report_id: reportId })
+        .first();
+
+      if (!reportRow) {
+        throw httpError(404, "Report not found");
+      }
+
+      const item = await trx("items")
+        .where({ item_id: reportRow.item_id })
+        .forUpdate()
+        .first();
+
+      if (!item) {
+        throw httpError(404, "Item not found");
+      }
+
+      const lockedReport = await trx("reports")
+        .where({ report_id: reportId })
+        .forUpdate()
+        .first();
+
+      if (!lockedReport || lockedReport.status !== "pending") {
+        throw httpError(409, "Report already reviewed");
+      }
+
+      await trx("reports")
+        .where({ report_id: reportId, status: "pending" })
+        .update({
+          status,
+          reviewed_by: req.user.user_id,
+          reviewed_at: trx.fn.now(),
+          updated_at: trx.fn.now(),
+        });
+
+      if (status === "resolved") {
+        await trx("items")
+          .where({ item_id: item.item_id })
+          .update({
+            status: "removed",
+            updated_at: trx.fn.now(),
+          });
+
+        await trx("reports")
+          .where({ item_id: item.item_id, status: "pending" })
+          .update({
+            status: "dismissed",
+            reviewed_by: req.user.user_id,
+            reviewed_at: trx.fn.now(),
+            updated_at: trx.fn.now(),
+          });
+      }
+    });
+
+    const report = await reportsQuery()
+      .where("reports.report_id", reportId)
+      .first();
+
+    return res.json({ report });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
 module.exports = router;
