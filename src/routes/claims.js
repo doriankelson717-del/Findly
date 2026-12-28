@@ -169,4 +169,96 @@ router.get("/:id", authenticate, async (req, res) => {
   }
 });
 
+// PATCH /api/claims/:id/status (protected: only the item owner can approve/reject a pending claim)
+router.patch("/:id/status", authenticate, async (req, res) => {
+  const claimId = Number(req.params.id);
+
+  if (!Number.isInteger(claimId) || claimId <= 0) {
+    return res.status(400).json({ error: "Invalid claim_id" });
+  }
+
+  const { status } = req.body || {};
+
+  if (status !== "approved" && status !== "rejected") {
+    return res.status(400).json({ error: "Status must be approved or rejected" });
+  }
+
+  const httpError = (statusCode, message) => {
+    const err = new Error(message);
+    err.statusCode = statusCode;
+    return err;
+  };
+
+  try {
+    await db.transaction(async (trx) => {
+      const claimRow = await trx("claims").where({ claim_id: claimId }).first();
+
+      if (!claimRow) {
+        throw httpError(404, "Claim not found");
+      }
+
+      const item = await trx("items")
+        .where({ item_id: claimRow.item_id })
+        .forUpdate()
+        .first();
+
+      if (!item) {
+        throw httpError(404, "Item not found");
+      }
+
+      if (item.user_id !== req.user.user_id) {
+        throw httpError(403, "Only the item owner can review this claim");
+      }
+
+      const lockedClaim = await trx("claims")
+        .where({ claim_id: claimId })
+        .forUpdate()
+        .first();
+
+      if (!lockedClaim || lockedClaim.status !== "pending") {
+        throw httpError(409, "Claim already reviewed");
+      }
+
+      if (item.status !== "active") {
+        throw httpError(409, "Only claims on active items can be reviewed");
+      }
+
+      await trx("claims")
+        .where({ claim_id: claimId, status: "pending" })
+        .update({
+          status,
+          reviewed_at: trx.fn.now(),
+          updated_at: trx.fn.now(),
+        });
+
+      if (status === "approved") {
+        await trx("items")
+          .where({ item_id: item.item_id, status: "active" })
+          .update({
+            status: "claimed",
+            updated_at: trx.fn.now(),
+          });
+
+        await trx("claims")
+          .where({ item_id: item.item_id, status: "pending" })
+          .update({
+            status: "rejected",
+            reviewed_at: trx.fn.now(),
+            updated_at: trx.fn.now(),
+          });
+      }
+    });
+
+    const claim = await claimsQuery().where("claims.claim_id", claimId).first();
+
+    return res.json({ claim });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
 module.exports = router;
