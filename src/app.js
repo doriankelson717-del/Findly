@@ -5,6 +5,7 @@ const lostItemsRouter = require('./routes/lostItems');
 const foundItemsRouter = require('./routes/foundItems');
 const claimsRouter = require('./routes/claims');
 const reportsRouter = require('./routes/reports');
+const categoriesRouter = require('./routes/categories');
 
 const app = express();
 
@@ -33,5 +34,8 @@ app.use('/api/claims', claimsRouter);
 
 // Report routes under /api/reports.
 app.use('/api/reports', reportsRouter);
+
+// Category routes under /api/categories.
+app.use('/api/categories', categoriesRouter);
 
 module.exports = app;
