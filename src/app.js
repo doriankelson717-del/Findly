@@ -15,6 +15,9 @@ app.use(express.json());
 // Serve uploaded item images.
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
+// Serve the frontend.
+app.use(express.static(path.join(__dirname, '../public')));
+
 // Simple health check: confirms the server is running.
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });

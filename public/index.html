@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Findly helps students report lost belongings, browse found items, and submit claims.">
+  <meta name="theme-color" content="#161513">
+  <title>Findly — Campus Lost and Found</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Findly home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10.5" cy="10.5" r="5.5"></circle>
+            <path d="m14.7 14.7 4.8 4.8"></path>
+            <path d="m8.4 10.5 1.5 1.5 2.8-3"></path>
+          </svg>
+        </span>
+        <span class="brand-name">Findly</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="/lost-items.html">Lost items</a>
+        <a href="/found-items.html">Found items</a>
+        <span id="memberLinks" class="nav-group" hidden>
+          <a href="/my-items.html">My items</a>
+          <a href="/claims.html">Claims</a>
+          <a href="/admin.html" id="adminLink" hidden>Admin</a>
+        </span>
+      </nav>
+
+      <div class="header-actions">
+        <span id="guestLinks" class="header-actions-group">
+          <a href="/login.html">Log in</a>
+          <a class="btn btn-small" href="/register.html">Register</a>
+        </span>
+        <span id="sessionLinks" class="header-actions-group" hidden>
+          <span class="user-greeting" id="userGreeting"></span>
+          <button class="btn btn-secondary btn-small" id="logoutBtn" type="button">Log out</button>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-backdrop" aria-hidden="true">
+        <svg viewBox="0 0 720 360" fill="none" preserveAspectRatio="xMidYMid slice">
+          <circle class="hero-orbit hero-orbit-large" cx="560" cy="112" r="148"></circle>
+          <circle class="hero-orbit hero-orbit-small" cx="612" cy="76" r="92"></circle>
+          <path class="hero-route" d="M42 282 C190 192 285 306 420 206 S608 124 650 152"></path>
+          <circle class="hero-pin" cx="42" cy="282" r="5"></circle>
+          <circle class="hero-pin" cx="420" cy="206" r="4"></circle>
+          <circle class="hero-pin" cx="650" cy="152" r="5"></circle>
+          <g class="hero-search-symbol" transform="translate(538 44)">
+            <circle cx="0" cy="0" r="24"></circle>
+            <path d="m17 17 14 14"></path>
+            <path d="m-8 0 5.5 5.5L8-6"></path>
+          </g>
+        </svg>
+      </div>
+      <div class="hero-copy">
+        <div class="hero-live-count" id="heroLiveCount">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span><strong id="heroActiveCount">—</strong> active listings on campus</span>
+        </div>
+        <h1>Back to its owner.</h1>
+        <p>Report a lost campus item, browse recent finds, or submit a claim when something belongs to you.</p>
+        <div class="button-row">
+          <a class="btn" href="/report-item.html?type=lost">Report an item</a>
+        </div>
+        <div class="hero-journey" aria-label="How an item is returned">
+          <div class="journey-step">
+            <span class="journey-dot journey-dot-active" aria-hidden="true"></span>
+            <span>Reported</span>
+          </div>
+          <div class="journey-step">
+            <span class="journey-dot" aria-hidden="true"></span>
+            <span>Listed</span>
+          </div>
+          <div class="journey-step">
+            <span class="journey-dot" aria-hidden="true"></span>
+            <span>Claimed</span>
+          </div>
+          <div class="journey-step">
+            <span class="journey-dot" aria-hidden="true"></span>
+            <span>Returned</span>
+          </div>
+        </div>
+      </div>
+      <aside class="hero-panel" aria-labelledby="getting-started-title">
+        <h2 id="getting-started-title">Getting started</h2>
+        <ol class="steps">
+          <li>Browse the lost and found lists.</li>
+          <li>Open an item to see its details.</li>
+          <li>Log in to submit a claim or report a new item.</li>
+        </ol>
+      </aside>
+    </section>
+
+    <div id="homeMessage" class="notice" hidden></div>
+
+    <section class="section-block" aria-labelledby="recent-lost-title">
+      <div class="section-header">
+        <h2 id="recent-lost-title">Recently reported lost items</h2>
+        <a class="section-link" href="/lost-items.html">View all lost items</a>
+      </div>
+      <div id="recentLost" class="grid" aria-live="polite">
+        <div class="loading-card" aria-hidden="true">
+          <div class="loading-media"></div>
+          <div class="loading-lines">
+            <div class="loading-line loading-line-short"></div>
+            <div class="loading-line"></div>
+            <div class="loading-line loading-line-faint"></div>
+          </div>
+        </div>
+        <div class="loading-card" aria-hidden="true">
+          <div class="loading-media"></div>
+          <div class="loading-lines">
+            <div class="loading-line loading-line-short"></div>
+            <div class="loading-line"></div>
+            <div class="loading-line loading-line-faint"></div>
+          </div>
+        </div>
+        <div class="loading-card" aria-hidden="true">
+          <div class="loading-media"></div>
+          <div class="loading-lines">
+            <div class="loading-line loading-line-short"></div>
+            <div class="loading-line"></div>
+            <div class="loading-line loading-line-faint"></div>
+          </div>
+        </div>
+        <span class="sr-only">Loading recent lost items</span>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="recent-found-title">
+      <div class="section-header">
+        <h2 id="recent-found-title">Recently reported found items</h2>
+        <a class="section-link" href="/found-items.html">View all found items</a>
+      </div>
+      <div id="recentFound" class="grid" aria-live="polite">
+        <div class="loading-card" aria-hidden="true">
+          <div class="loading-media"></div>
+          <div class="loading-lines">
+            <div class="loading-line loading-line-short"></div>
+            <div class="loading-line"></div>
+            <div class="loading-line loading-line-faint"></div>
+          </div>
+        </div>
+        <div class="loading-card" aria-hidden="true">
+          <div class="loading-media"></div>
+          <div class="loading-lines">
+            <div class="loading-line loading-line-short"></div>
+            <div class="loading-line"></div>
+            <div class="loading-line loading-line-faint"></div>
+          </div>
+        </div>
+        <div class="loading-card" aria-hidden="true">
+          <div class="loading-media"></div>
+          <div class="loading-lines">
+            <div class="loading-line loading-line-short"></div>
+            <div class="loading-line"></div>
+            <div class="loading-line loading-line-faint"></div>
+          </div>
+        </div>
+        <span class="sr-only">Loading recent found items</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">Findly — campus lost and found.</div>
+  </footer>
+
+  <script src="/assets/app.js"></script>
+  <script src="/assets/index.js"></script>
+</body>
+</html>
