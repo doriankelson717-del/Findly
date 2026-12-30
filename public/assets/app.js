@@ -305,7 +305,7 @@ function itemImageHtml(item, className) {
 function itemCard(item, type) {
   const reporter = reporterName(item);
   const detailUrl =
-    "/item-detail.html?type=" +
+    "item-detail.html?type=" +
     encodeURIComponent(type) +
     "&id=" +
     encodeURIComponent(item.item_id);
