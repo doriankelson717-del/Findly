@@ -768,6 +768,10 @@ p {
   margin-bottom: 1rem;
 }
 
+.form-footnote {
+  margin-top: 1rem;
+}
+
 label {
   display: block;
   color: var(--ink);
