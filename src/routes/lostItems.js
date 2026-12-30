@@ -11,13 +11,17 @@ const {
 const router = express.Router();
 
 // Shared query for reading lost items with readable category/reporter names.
-function lostItemsQuery() {
-  return db("items")
+function lostItemsQuery({ activeOnly = true } = {}) {
+  const query = db("items")
     .join("categories", "items.category_id", "categories.category_id")
     .join("users", "items.user_id", "users.user_id")
-    .where("items.item_type", "lost")
-    .andWhere("items.status", "active")
-    .select(
+    .where("items.item_type", "lost");
+
+  if (activeOnly) {
+    query.andWhere("items.status", "active");
+  }
+
+  return query.select(
       "items.item_id",
       "items.user_id",
       "items.category_id",
@@ -327,6 +331,23 @@ router.get("/", async (req, res) => {
       { column: "items.created_at", order: "desc" },
       { column: "items.item_id", order: "desc" },
     ]);
+
+    return res.json({ items });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/lost-items/mine (protected: my lost items, all statuses)
+router.get("/mine", authenticate, async (req, res) => {
+  try {
+    const items = await lostItemsQuery({ activeOnly: false })
+      .where("items.user_id", req.user.user_id)
+      .orderBy([
+        { column: "items.created_at", order: "desc" },
+        { column: "items.item_id", order: "desc" },
+      ]);
 
     return res.json({ items });
   } catch (err) {
