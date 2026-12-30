@@ -291,10 +291,39 @@ router.delete("/:id", authenticate, async (req, res) => {
   }
 });
 
-// GET /api/lost-items (public)
+// GET /api/lost-items (public; optional ?category_id= and ?q= search)
 router.get("/", async (req, res) => {
   try {
-    const items = await lostItemsQuery().orderBy([
+    const query = lostItemsQuery();
+
+    if (req.query.category_id !== undefined) {
+      const categoryId = Number(req.query.category_id);
+
+      if (!Number.isInteger(categoryId) || categoryId <= 0) {
+        return res.status(400).json({ error: "Invalid category_id" });
+      }
+
+      query.andWhere("items.category_id", categoryId);
+    }
+
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    if (search) {
+      const escaped = search
+        .replace(/\\/g, "\\\\")
+        .replace(/%/g, "\\%")
+        .replace(/_/g, "\\_")
+        .toLowerCase();
+      const pattern = `%${escaped}%`;
+
+      query.andWhere(function () {
+        this.whereRaw("LOWER(items.title) LIKE ?", [pattern])
+          .orWhereRaw("LOWER(items.description) LIKE ?", [pattern])
+          .orWhereRaw("LOWER(items.location) LIKE ?", [pattern]);
+      });
+    }
+
+    const items = await query.orderBy([
       { column: "items.created_at", order: "desc" },
       { column: "items.item_id", order: "desc" },
     ]);
