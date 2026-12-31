@@ -18,6 +18,11 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Serve the frontend.
 app.use(express.static(path.join(__dirname, '../public')));
 
+// Legacy favicon path used by some browsers.
+app.get('/favicon.ico', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/favicon.svg'));
+});
+
 // Simple health check: confirms the server is running.
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
