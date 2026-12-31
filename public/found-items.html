@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse items students have found on Findly.">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Found Items — Findly</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Findly home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10.5" cy="10.5" r="5.5"></circle>
+            <path d="m14.7 14.7 4.8 4.8"></path>
+            <path d="m8.4 10.5 1.5 1.5 2.8-3"></path>
+          </svg>
+        </span>
+        <span class="brand-name">Findly</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="lost-items.html">Lost items</a>
+        <a href="found-items.html">Found items</a>
+        <span id="memberLinks" class="nav-group" hidden>
+          <a href="my-items.html">My items</a>
+          <a href="claims.html">Claims</a>
+          <a href="admin.html" id="adminLink" hidden>Admin</a>
+        </span>
+      </nav>
+
+      <div class="header-actions">
+        <span id="guestLinks" class="header-actions-group">
+          <a href="login.html">Log in</a>
+          <a class="btn btn-small" href="register.html">Register</a>
+        </span>
+        <span id="sessionLinks" class="header-actions-group" hidden>
+          <span class="user-greeting" id="userGreeting"></span>
+          <button class="btn btn-secondary btn-small" id="logoutBtn" type="button">Log out</button>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>Found items</h1>
+    <p class="muted">Browse items students have found. Open an item and submit a claim if it belongs to you.</p>
+
+    <form id="filterForm" class="filter-bar">
+      <div class="form-group">
+        <label for="searchInput">Search</label>
+        <input id="searchInput" type="text" placeholder="Search title, description, or location" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="categorySelect">Category</label>
+        <select id="categorySelect">
+          <option value="">All categories</option>
+        </select>
+      </div>
+      <button class="btn" id="searchBtn" type="submit">Search</button>
+      <button class="btn btn-secondary" id="clearBtn" type="button">Clear</button>
+    </form>
+
+    <div id="foundMessage" class="notice" hidden></div>
+    <p class="muted" id="resultCount"></p>
+
+    <section class="grid" id="foundGrid" aria-live="polite">
+      <p class="muted">Loading...</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">Findly — campus lost and found.</div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+  <script src="assets/found-items.js"></script>
+</body>
+</html>
