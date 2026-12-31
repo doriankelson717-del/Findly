@@ -709,6 +709,51 @@ p {
   font-size: 0.92rem;
 }
 
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.detail-image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  display: block;
+  object-fit: cover;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+}
+
+.detail-placeholder {
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+}
+
+.detail-facts {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 0.55rem 1rem;
+  margin: 1.25rem 0 0;
+}
+
+.detail-facts dt {
+  font-weight: 700;
+}
+
+.detail-facts dd {
+  margin: 0;
+}
+
 .loading-card {
   min-width: 0;
   overflow: hidden;
@@ -894,6 +939,10 @@ a:focus-visible {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 0.5rem;
+  }
+
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero-panel {
