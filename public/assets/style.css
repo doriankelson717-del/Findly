@@ -845,6 +845,14 @@ p {
   margin-bottom: 0;
 }
 
+.current-image {
+  max-width: 260px;
+  display: block;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  margin-top: 0.6rem;
+}
+
 label {
   display: block;
   color: var(--ink);
