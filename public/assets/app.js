@@ -408,9 +408,27 @@ function setupPageTransitions() {
   });
 }
 
+function setupModalScrollLock() {
+  function updateScrollLock() {
+    const openModal = document.querySelector(".modal-overlay:not([hidden])");
+    document.body.style.overflow = openModal ? "hidden" : "";
+  }
+
+  const observer = new MutationObserver(updateScrollLock);
+  document.querySelectorAll(".modal-overlay").forEach((modal) => {
+    observer.observe(modal, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  });
+
+  updateScrollLock();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   setupPasswordToggles();
   setupPageTransitions();
+  setupModalScrollLock();
   updateNav();
 
   const logoutBtn = document.getElementById("logoutBtn");
