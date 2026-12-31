@@ -2,7 +2,8 @@
 // knexfile.js holds the settings; this file creates the actual connection object.
 const knex = require('knex');
 const pg = require('pg');
-const config = require('../knexfile').development;
+const environment = process.env.NODE_ENV || 'development';
+const config = require('../knexfile')[environment];
 
 // Return PostgreSQL DATE columns (OID 1082) as YYYY-MM-DD strings.
 // Without this, pg converts them to JS Date objects and timezone
