@@ -910,7 +910,8 @@ p {
   gap: 1rem;
 }
 
-.my-item-card {
+.my-item-card,
+.claim-card {
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr);
   gap: 1rem;
@@ -922,6 +923,7 @@ p {
 }
 
 .my-item-card img,
+.claim-card img,
 .thumb-placeholder {
   width: 130px;
   height: 105px;
@@ -1093,11 +1095,13 @@ a:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .my-item-card {
+  .my-item-card,
+  .claim-card {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .my-item-card img,
+  .claim-card img,
   .thumb-placeholder {
     width: 100%;
     height: auto;

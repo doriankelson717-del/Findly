@@ -35,6 +35,20 @@ function claimsQuery() {
     );
 }
 
+// Only the reporter/item owner may see the claimant email, and only after approval.
+// The claimant never receives the reporter's email through claim responses.
+function claimForViewer(claim, userId) {
+  const result = { ...claim };
+
+  delete result.item_owner_email;
+
+  if (claim.status !== "approved" || claim.item_owner_id !== userId) {
+    delete result.claimant_email;
+  }
+
+  return result;
+}
+
 // POST /api/claims (protected: valid JWT required)
 router.post("/", authenticate, async (req, res) => {
   const { item_id, message } = req.body || {};
@@ -112,7 +126,9 @@ router.get("/mine", authenticate, async (req, res) => {
         { column: "claims.claim_id", order: "desc" },
       ]);
 
-    return res.json({ claims });
+    return res.json({
+      claims: claims.map((claim) => claimForViewer(claim, req.user.user_id)),
+    });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
@@ -129,7 +145,9 @@ router.get("/received", authenticate, async (req, res) => {
         { column: "claims.claim_id", order: "desc" },
       ]);
 
-    return res.json({ claims });
+    return res.json({
+      claims: claims.map((claim) => claimForViewer(claim, req.user.user_id)),
+    });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
@@ -162,7 +180,7 @@ router.get("/:id", authenticate, async (req, res) => {
       });
     }
 
-    return res.json({ claim });
+    return res.json({ claim: claimForViewer(claim, req.user.user_id) });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Server error" });
