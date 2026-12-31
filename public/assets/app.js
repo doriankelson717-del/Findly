@@ -303,7 +303,6 @@ function itemImageHtml(item, className) {
 }
 
 function itemCard(item, type) {
-  const reporter = reporterName(item);
   const detailUrl =
     "item-detail.html?type=" +
     encodeURIComponent(type) +
@@ -314,14 +313,8 @@ function itemCard(item, type) {
     <article class="card">
       ${itemImageHtml(item, "card-image")}
       <div class="card-body">
-        <div class="badge-row">
-          <span class="badge badge-${escapeHtml(type)}">${typeLabel(type)}</span>
-          <span class="badge">${escapeHtml(item.category_name || "Uncategorized")}</span>
-          <span class="badge badge-${escapeHtml(item.status || "active")}">${escapeHtml(item.status || "active")}</span>
-        </div>
         <h3><a href="${detailUrl}">${escapeHtml(item.title)}</a></h3>
-        <p class="meta">${escapeHtml(item.location || "")} · ${formatDate(item.event_date)}</p>
-        <p class="meta">Reported by ${escapeHtml(reporter)}</p>
+        ${item.location ? `<p class="meta">${escapeHtml(item.location)}</p>` : ""}
         <p><a href="${detailUrl}">View details</a></p>
       </div>
     </article>`;
@@ -347,7 +340,77 @@ function handleLogoutClick() {
   window.location.href = "/index.html";
 }
 
+function setupPasswordToggles() {
+  document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+
+    button.addEventListener("click", () => {
+      const isShowing = input.type === "text";
+      input.type = isShowing ? "password" : "text";
+      button.textContent = isShowing ? "Show" : "Hide";
+      button.setAttribute("aria-pressed", String(!isShowing));
+      const fieldName =
+        input.id === "confirmPassword" ? "confirm password" : "password";
+      button.setAttribute(
+        "aria-label",
+        `${isShowing ? "Show" : "Hide"} ${fieldName}`
+      );
+      input.focus();
+    });
+  });
+}
+
+function setupPageTransitions() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  document.addEventListener("click", (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const link = event.target.closest("a[href]");
+    if (!link) return;
+    if (link.target && link.target !== "_self") return;
+    if (link.hasAttribute("download")) return;
+
+    const url = new URL(link.href, window.location.href);
+
+    if (url.origin !== window.location.origin) return;
+    if (url.protocol !== "http:" && url.protocol !== "https:") return;
+    if (
+      url.pathname === window.location.pathname &&
+      url.search === window.location.search &&
+      url.hash
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    document.body.classList.add("page-transitioning");
+
+    window.setTimeout(() => {
+      window.location.href = url.href;
+    }, 190);
+  });
+
+  window.addEventListener("pageshow", () => {
+    document.body.classList.remove("page-transitioning");
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  setupPasswordToggles();
+  setupPageTransitions();
   updateNav();
 
   const logoutBtn = document.getElementById("logoutBtn");

@@ -49,8 +49,6 @@
     <h1>Log in to Findly</h1>
     <p class="muted">Log in to report items, submit claims, and manage your listings.</p>
 
-    <div id="loginMessage" class="notice" hidden></div>
-
     <form id="loginForm" class="form-card" novalidate>
       <div class="form-group">
         <label for="email">Email</label>
@@ -58,9 +56,13 @@
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <div class="password-field">
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
       </div>
       <button class="btn" id="loginBtn" type="submit">Log in</button>
+      <div id="loginMessage" class="notice form-message" aria-live="polite" hidden></div>
       <p class="muted form-footnote">New to Findly? <a href="register.html">Create an account</a></p>
     </form>
   </main>

@@ -49,8 +49,6 @@
     <h1>Create your Findly account</h1>
     <p class="muted">Register to report lost or found items and manage claims.</p>
 
-    <div id="registerMessage" class="notice" hidden></div>
-
     <form id="registerForm" class="form-card" novalidate>
       <div class="form-group">
         <label for="name">Full name</label>
@@ -62,14 +60,21 @@
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <div class="password-field">
+          <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
         <p class="muted">Use at least 8 characters.</p>
       </div>
       <div class="form-group">
         <label for="confirmPassword">Confirm password</label>
-        <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+        <div class="password-field">
+          <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Show confirm password" aria-pressed="false">Show</button>
+        </div>
       </div>
       <button class="btn" id="registerBtn" type="submit">Create account</button>
+      <div id="registerMessage" class="notice form-message" aria-live="polite" hidden></div>
       <p class="muted form-footnote">Already have an account? <a href="login.html">Log in</a></p>
     </form>
   </main>
