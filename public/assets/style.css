@@ -911,7 +911,8 @@ p {
 }
 
 .my-item-card,
-.claim-card {
+.claim-card,
+.report-card {
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr);
   gap: 1rem;
@@ -924,6 +925,7 @@ p {
 
 .my-item-card img,
 .claim-card img,
+.report-card img,
 .thumb-placeholder {
   width: 130px;
   height: 105px;
@@ -940,6 +942,33 @@ p {
   padding: 0.5rem;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.counts {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+
+.count-box {
+  min-width: 120px;
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+}
+
+.count-box strong {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.admin-filter-bar {
+  grid-template-columns: minmax(220px, 280px) auto;
+  justify-content: start;
 }
 
 label {
@@ -1096,12 +1125,14 @@ a:focus-visible {
   }
 
   .my-item-card,
-  .claim-card {
+  .claim-card,
+  .report-card {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .my-item-card img,
   .claim-card img,
+  .report-card img,
   .thumb-placeholder {
     width: 100%;
     height: auto;

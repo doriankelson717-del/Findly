@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Admin dashboard for reviewing Findly reports.">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Admin Dashboard — Findly</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Findly home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10.5" cy="10.5" r="5.5"></circle>
+            <path d="m14.7 14.7 4.8 4.8"></path>
+            <path d="m8.4 10.5 1.5 1.5 2.8-3"></path>
+          </svg>
+        </span>
+        <span class="brand-name">Findly</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="lost-items.html">Lost items</a>
+        <a href="found-items.html">Found items</a>
+        <span id="memberLinks" class="nav-group" hidden>
+          <a href="my-items.html">My items</a>
+          <a href="claims.html">Claims</a>
+          <a href="admin.html" id="adminLink" hidden>Admin</a>
+        </span>
+      </nav>
+
+      <div class="header-actions">
+        <span id="guestLinks" class="header-actions-group">
+          <a href="login.html">Log in</a>
+          <a class="btn btn-small" href="register.html">Register</a>
+        </span>
+        <span id="sessionLinks" class="header-actions-group" hidden>
+          <span class="user-greeting" id="userGreeting"></span>
+          <button class="btn btn-secondary btn-small" id="logoutBtn" type="button">Log out</button>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>Admin dashboard</h1>
+    <p class="muted">Review student reports, remove inappropriate listings, or dismiss reports that do not require action.</p>
+
+    <div id="pageMessage" class="notice" hidden></div>
+
+    <section class="panel" id="accessDenied" hidden>
+      <h2>Admin access required</h2>
+      <p>This dashboard is available only to users with the admin role.</p>
+      <p><a class="btn btn-secondary" href="found-items.html">Browse found items</a></p>
+    </section>
+
+    <div id="adminContent" hidden>
+      <div class="counts" aria-label="Report counts">
+        <div class="count-box"><strong id="pendingCount">0</strong>Pending</div>
+        <div class="count-box"><strong id="resolvedCount">0</strong>Resolved</div>
+        <div class="count-box"><strong id="dismissedCount">0</strong>Dismissed</div>
+      </div>
+
+      <form id="filterForm" class="filter-bar admin-filter-bar">
+        <div class="form-group">
+          <label for="statusSelect">Report status</label>
+          <select id="statusSelect">
+            <option value="pending" selected>Pending</option>
+            <option value="">All reports</option>
+            <option value="resolved">Resolved</option>
+            <option value="dismissed">Dismissed</option>
+          </select>
+        </div>
+        <button class="btn" id="refreshBtn" type="submit">Refresh</button>
+      </form>
+
+      <section id="reportsList" aria-live="polite">
+        <p class="muted">Loading...</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">Findly — campus lost and found.</div>
+  </footer>
+
+  <div id="decisionModal" class="modal-overlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="decisionModalTitle" aria-describedby="decisionModalText">
+      <h2 id="decisionModalTitle">Review this report?</h2>
+      <p id="decisionModalText" class="muted"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelDecisionBtn" type="button">Cancel</button>
+        <button class="btn" id="confirmDecisionBtn" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>

@@ -11,6 +11,7 @@ function reportsQuery() {
   return db("reports")
     .join("items", "reports.item_id", "items.item_id")
     .join("users as reporter", "reports.reporter_id", "reporter.user_id")
+    .join("users as item_owner", "items.user_id", "item_owner.user_id")
     .leftJoin("users as reviewer", "reports.reviewed_by", "reviewer.user_id")
     .select(
       "reports.report_id",
@@ -33,6 +34,7 @@ function reportsQuery() {
       "items.user_id as item_owner_id",
       "reporter.name as reporter_name",
       "reporter.email as reporter_email",
+      "item_owner.name as item_owner_name",
       "reviewer.name as reviewer_name"
     );
 }
