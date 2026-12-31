@@ -110,7 +110,7 @@ body {
   line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  animation: page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: opacity 190ms ease, transform 190ms ease;
 }
 
@@ -156,7 +156,7 @@ a:hover {
 .header-inner {
   width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 0.9rem 1.25rem;
+  padding: 0.9rem 1rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -352,7 +352,7 @@ p {
   position: relative;
   z-index: 1;
   max-width: 680px;
-  padding-top: clamp(0.75rem, 2.5vw, 1.75rem);
+  padding-top: 0.5em;
 }
 
 .hero-live-count {
@@ -577,6 +577,8 @@ p {
   justify-content: center;
   padding: 1rem;
   background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
 }
 
 .modal-card {
